@@ -10,43 +10,76 @@ if not PlayerGui then
     return
 end
 
--- Status Awal: Otomatis ON saat pertama kali diexecute
-local ScriptSistemAktif = true
+-- ==========================================
+-- [ KONFIGURASI UTAMA & STATUS ]
+-- ==========================================
+local ScriptSistemAktif = true -- Status Awal Aimbot/ESP (ON default)
+local spinSpeed = 50
+local spinning = false
+local heartbeatConnection = nil
 
 -- Hapus UI lama jika sebelumnya sudah pernah ter-execute agar tidak menumpuk di layar
-if PlayerGui:FindFirstChild("BypassGui") then
-    PlayerGui.BypassGui:Destroy()
-end
+if PlayerGui:FindFirstChild("BypassGui") then PlayerGui.BypassGui:Destroy() end
+if PlayerGui:FindFirstChild("SpinbotGui") then PlayerGui.SpinbotGui:Destroy() end
+
 
 -- ==========================================
--- 1. MEMBUAT GUI TOMBOL ON/OFF (ANTI-RESET)
+-- 1. MEMBUAT GUI TOMBOL SYSTEM (AIMBOT & ESP)
 -- ==========================================
-local ScreenGui = Instance.new("ScreenGui")
-local ToggleButton = Instance.new("TextButton")
-local UICorner = Instance.new("UICorner")
+local ScreenGuiSystem = Instance.new("ScreenGui")
+local ToggleButtonSystem = Instance.new("TextButton")
+local UICornerSystem = Instance.new("UICorner")
 
-ScreenGui.Name = "BypassGui"
-ScreenGui.ResetOnSpawn = false -- Biar tombol GAK HILANG pas kamu mati/respawn
-ScreenGui.Parent = PlayerGui
+ScreenGuiSystem.Name = "BypassGui"
+ScreenGuiSystem.ResetOnSpawn = false
+ScreenGuiSystem.Parent = PlayerGui
 
--- Mengatur Tampilan Tombol
-ToggleButton.Name = "ToggleButton"
-ToggleButton.Parent = ScreenGui
-ToggleButton.Size = UDim2.new(0, 140, 0, 45)
-ToggleButton.Position = UDim2.new(0.1, 0, 0.2, 0) -- Posisi default di sebelah kiri layar
-ToggleButton.BackgroundColor3 = Color3.fromRGB(60, 220, 60) -- Hijau (ON secara default)
-ToggleButton.Text = "SYSTEM: ON"
-ToggleButton.TextColor3 = Color3.fromRGB(255, 255, 255)
-ToggleButton.Font = Enum.Font.SourceSansBold
-ToggleButton.TextSize = 16
-ToggleButton.Active = true
-ToggleButton.Draggable = true -- Bisa kamu geser/pindahkan pakai jari/mouse
+ToggleButtonSystem.Name = "ToggleButton"
+ToggleButtonSystem.Parent = ScreenGuiSystem
+ToggleButtonSystem.Size = UDim2.new(0, 140, 0, 45)
+ToggleButtonSystem.Position = UDim2.new(0.1, 0, 0.2, 0) -- Posisi kiri atas
+ToggleButtonSystem.BackgroundColor3 = Color3.fromRGB(60, 220, 60) -- Hijau (ON)
+ToggleButtonSystem.Text = "SYSTEM: ON"
+ToggleButtonSystem.TextColor3 = Color3.fromRGB(255, 255, 255)
+ToggleButtonSystem.Font = Enum.Font.SourceSansBold
+ToggleButtonSystem.TextSize = 16
+ToggleButtonSystem.Active = true
+ToggleButtonSystem.Draggable = true
 
--- Membuat sudut tombol agak bulat agar rapi
-UICorner.CornerRadius = UDim.new(0, 8)
-UICorner.Parent = ToggleButton
+UICornerSystem.CornerRadius = UDim.new(0, 8)
+UICornerSystem.Parent = ToggleButtonSystem
 
--- Fungsi untuk membersihkan hologram/ESP saat sistem dimatikan
+
+-- ==========================================
+-- 2. MEMBUAT GUI TOMBOL SPINBOT
+-- ==========================================
+local ScreenGuiSpin = Instance.new("ScreenGui")
+local ToggleButtonSpin = Instance.new("TextButton")
+local UICornerSpin = Instance.new("UICorner")
+
+ScreenGuiSpin.Name = "SpinbotGui"
+ScreenGuiSpin.ResetOnSpawn = false
+ScreenGuiSpin.Parent = PlayerGui
+
+ToggleButtonSpin.Name = "ToggleButton"
+ToggleButtonSpin.Parent = ScreenGuiSpin
+ToggleButtonSpin.Size = UDim2.new(0, 130, 0, 45)
+ToggleButtonSpin.Position = UDim2.new(0.1, 0, 0.28, 0) -- Di bawah tombol system sedikit
+ToggleButtonSpin.BackgroundColor3 = Color3.fromRGB(220, 60, 60) -- Merah (OFF)
+ToggleButtonSpin.Text = "Spinbot: OFF"
+ToggleButtonSpin.TextColor3 = Color3.fromRGB(255, 255, 255)
+ToggleButtonSpin.Font = Enum.Font.SourceSansBold
+ToggleButtonSpin.TextSize = 16
+ToggleButtonSpin.Active = true
+ToggleButtonSpin.Draggable = true
+
+UICornerSpin.CornerRadius = UDim.new(0, 8)
+UICornerSpin.Parent = ToggleButtonSpin
+
+
+-- ==========================================
+-- 3. LOGIKA & FUNGSI UTAMA (HOLOGRAM & AIMBOT)
+-- ==========================================
 local function BersihkanESP()
     for _, p in pairs(Players:GetPlayers()) do
         if p.Character and p.Character:FindFirstChild("DeltaGlow") then
@@ -55,7 +88,6 @@ local function BersihkanESP()
     end
 end
 
--- Fungsi regenerasi ESP untuk player yang sudah ada saat sistem dinyalakan kembali
 local function RefreshESP()
     if not ScriptSistemAktif then return end
     for _, p in pairs(Players:GetPlayers()) do
@@ -72,34 +104,24 @@ local function RefreshESP()
     end
 end
 
--- Logika saat tombol ON/OFF diklik
-ToggleButton.MouseButton1Click:Connect(function()
-    ScriptSistemAktif = not ScriptSistemAktif -- Tukar status true/false
-    
+ToggleButtonSystem.MouseButton1Click:Connect(function()
+    ScriptSistemAktif = not ScriptSistemAktif
     if ScriptSistemAktif then
-        ToggleButton.Text = "SYSTEM: ON"
-        ToggleButton.BackgroundColor3 = Color3.fromRGB(60, 220, 60) -- Hijau
+        ToggleButtonSystem.Text = "SYSTEM: ON"
+        ToggleButtonSystem.BackgroundColor3 = Color3.fromRGB(60, 220, 60)
         RefreshESP()
-        print("DELTA BYPASS: AIMBOT & ESP AKTIF")
     else
-        ToggleButton.Text = "SYSTEM: OFF"
-        ToggleButton.BackgroundColor3 = Color3.fromRGB(220, 60, 60) -- Merah
+        ToggleButtonSystem.Text = "SYSTEM: OFF"
+        ToggleButtonSystem.BackgroundColor3 = Color3.fromRGB(220, 60, 60)
         BersihkanESP()
-        print("DELTA BYPASS: AIMBOT & ESP NONAKTIF")
     end
 end)
 
-
--- ==========================================
--- 2. AUTO HOLOGRAM (ESP) - INTEGRASI TOMBOL
--- ==========================================
 local function BeriHologram(player)
     if player ~= LocalPlayer then
         local function Pasang(character)
             task.wait(1)
             if character:FindFirstChild("DeltaGlow") then character.DeltaGlow:Destroy() end
-            
-            -- Hanya memasang ESP jika status tombol sedang ON
             if ScriptSistemAktif then
                 local Highlight = Instance.new("Highlight")
                 Highlight.Name = "DeltaGlow"
@@ -117,13 +139,8 @@ end
 for _, p in pairs(Players:GetPlayers()) do BeriHologram(p) end
 Players.PlayerAdded:Connect(BeriHologram)
 
-
--- ==========================================
--- 3. AUTO AIMBOT LOCK - INTEGRASI TOMBOL
--- ==========================================
 local function CariMusuhTerdekat()
-    if not ScriptSistemAktif then return nil end -- Berhenti mencari jika status OFF
-    
+    if not ScriptSistemAktif then return nil end
     local TargetTerdekat = nil
     local JarakTerkecil = math.huge
     local TitikTengah = Vector2.new(Camera.ViewportSize.X / 2, Camera.ViewportSize.Y / 2)
@@ -149,7 +166,7 @@ local function CariMusuhTerdekat()
 end
 
 RunService.Stepped:Connect(function()
-    if ScriptSistemAktif then -- Hanya lock kamera jika status ON
+    if ScriptSistemAktif then
         local Target = CariMusuhTerdekat()
         if Target then
             Camera.CFrame = CFrame.new(Camera.CFrame.Position, Target.Position)
@@ -157,4 +174,57 @@ RunService.Stepped:Connect(function()
     end
 end)
 
-print("Script ESP & Aimbot dengan Tombol GUI Berhasil Dimuat!")
+
+-- ==========================================
+-- 4. LOGIKA & FUNGSI UTAMA (SPINBOT)
+-- ==========================================
+local function stopSpinning()
+    if heartbeatConnection then
+        heartbeatConnection:Disconnect()
+        heartbeatConnection = nil
+    end
+end
+
+local function startSpinning(character)
+    stopSpinning()
+    if not spinning then return end
+    
+    local root = character:WaitForChild("HumanoidRootPart", 7)
+    local humanoid = character:WaitForChild("Humanoid", 7)
+    
+    if root and humanoid then
+        heartbeatConnection = RunService.Heartbeat:Connect(function()
+            if spinning and humanoid.Health > 0 and root:IsDescendantOf(workspace) then
+                root.CFrame = root.CFrame * CFrame.Angles(0, math.rad(spinSpeed), 0)
+            else
+                stopSpinning()
+            end
+        end)
+    end
+end
+
+ToggleButtonSpin.MouseButton1Click:Connect(function()
+    spinning = not spinning
+    if spinning then
+        ToggleButtonSpin.Text = "Spinbot: ON"
+        ToggleButtonSpin.BackgroundColor3 = Color3.fromRGB(60, 220, 60)
+        if LocalPlayer.Character then
+            task.spawn(startSpinning, LocalPlayer.Character)
+        end
+    else
+        ToggleButtonSpin.Text = "Spinbot: OFF"
+        ToggleButtonSpin.BackgroundColor3 = Color3.fromRGB(220, 60, 60)
+        stopSpinning()
+    end
+end)
+
+LocalPlayer.CharacterAdded:Connect(function(newCharacter)
+    if spinning then task.spawn(startSpinning, newCharacter) end
+end)
+
+if LocalPlayer.Character and spinning then
+    task.spawn(startSpinning, LocalPlayer.Character)
+end
+
+print("Script Gabungan (Aimbot, ESP & Spinbot) Berhasil Dimuat!")
+
